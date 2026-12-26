@@ -31,7 +31,7 @@
             <p class="subtitle">Here’s your home energy overview for today.</p>
             <div class="preview-alert">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                <span>Illustrative preview · Not live data</span>
+                <span id="dataStatus">Illustrative preview · Not live data</span>
             </div>
         </header>
 
@@ -40,7 +40,7 @@
                 <div class="card-top">
                     <div>
                         <span class="card-label">Solar power</span>
-                        <div class="card-value">4,280 <span class="unit">W</span></div>
+                        <div class="card-value"><span id="solarPowerValue">4,280</span> <span class="unit">W</span></div>
                     </div>
                     <div class="icon-box orange-bg">
                         <i class="fa-solid fa-sun"></i>
@@ -326,5 +326,30 @@
     <i class="fa-solid fa-comment-dots"></i>
     <span>Complaints</span>
 </a>
+<script>
+    const SHEET_API = "https://script.google.com/macros/s/AKfycbyV7IvWMkk82yLlhfsf6E2uaLxyBkxVi5XqLAzLLa-qcPkfFYcUIlrgGn0wuVuS05Sg/exec";
+
+    async function loadLatest() {
+        if (SHEET_API.indexOf("PASTE_") === 0) return;
+        try {
+            const res = await fetch(SHEET_API + "?action=latest");
+            const data = await res.json();
+            if (data.status !== "ok" || data.count === 0) return;
+
+            const last = data.rows[data.rows.length - 1];
+
+            document.getElementById("solarPowerValue").textContent = Number(last.power).toFixed(1);
+
+            document.getElementById("dataStatus").textContent = last.test
+                ? "Simulated test data · Not real sensor readings"
+                : "Live sensor data · Updated " + new Date(last.time).toLocaleTimeString();
+        } catch (err) {
+            console.error("Could not load sensor data:", err);
+        }
+    }
+
+    loadLatest();
+    setInterval(loadLatest, 60000);
+</script>
 </body>
 </html>
